@@ -1,0 +1,16 @@
+data/raw/*
+data/interim/*
+data/processed/*
+!data/**/.gitkeep
+# Campione per la verifica manuale: contiene i nomi delle imprese, resta in locale
+reports/campione_verifica.csv
+reports/campione_chiave.csv
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+
+# metadati di installazione (pip install -e .)
+*.egg-info/
+
+# file di sistema macOS
+.DS_Store

@@ -1,0 +1,162 @@
+# Configurazione del progetto "Indicatori di rischio negli appalti PNRR".
+# Tutto ciò che può cambiare (regione, anni, soglie, nomi delle colonne ANAC) sta qui,
+# così il codice non va toccato.
+
+[progetto]
+# Confronto "contiene" sul campo sezione_regionale (es. "SEZIONE REGIONALE LOMBARDIA").
+regione = "LOMBARDIA"
+# Anni di pubblicazione delle gare (colonna anno_pubblicazione del file CIG).
+anni = [2024, 2025]
+# true = tieni solo le gare con flag PNRR/PNC. Metti false per confrontare PNRR vs non PNRR.
+solo_pnrr = true
+# Le soglie di affidamento diretto valgono per i settori ordinari: nei settori speciali
+# (acqua, energia, trasporti, poste) le regole sotto soglia sono diverse. Le gare dei settori
+# speciali restano nei dati ma sono escluse da soglie, bunching e classifiche.
+escludi_settori_speciali = true
+
+[qualita]
+# Importi chiaramente errati (es. 3,16 miliardi per un affidamento diretto di un Comune):
+# vengono messi a mancante e segnalati in importo_sospetto. Non toccano le gare vere grandi,
+# che passano da procedure aperte o accordi quadro.
+importo_max_assoluto = 1_000_000_000
+importo_max_diretto = 25_000_000
+
+[soglie]
+# Affidamento diretto, D.Lgs. 36/2023 art. 50 c.1 (valori in euro, IVA esclusa).
+affidamento_diretto_lavori = 150000
+affidamento_diretto_servizi_forniture = 140000
+# Ampiezza della finestra "appena sotto soglia" usata da red flag e test di bunching.
+finestra_bunching = 0.10
+
+[red_flag]
+giorni_minimi_offerta = 15        # termine pubblicazione -> scadenza sotto cui è "breve"
+ribasso_basso_pct = 1.0           # ribasso < 1% suggerisce poca concorrenza
+quota_concentrazione = 0.5        # un'impresa vince > 50% del valore di una stazione...
+min_gare_concentrazione = 5       # ...che ha almeno 5 gare aggiudicate
+# Il file varianti ANAC non ha importi: il flag guarda il MOTIVO della variante.
+# Codici esclusi (non indicano un problema o non sono classificabili):
+# 16 modifiche < 10% e sotto soglia, 17 previste dai documenti di gara, 18 proroga tecnica,
+# 19 rinnovo previsto, 22 e 96 revisione prezzi/opzioni, 98 non sostanziali, 99 non specificato.
+codici_variante_esclusi = [16, 17, 18, 19, 22, 96, 98, 99]
+# Frazionamento: affidamenti diretti (o negoziate con un solo offerente) dello stesso ente alla
+# stessa impresa, stesso gruppo CPV, ciascuno entro N giorni dal precedente, sotto soglia uno per
+# uno ma sopra soglia sommati.
+finestra_frazionamento_giorni = 90
+
+[indice]
+# Flag esclusi dall'indice di rischio. "Procedura non competitiva" è acceso in quasi tutte
+# le gare PNRR (l'affidamento diretto è la norma) e quindi non distingue: resta come contesto.
+flag_esclusi = ["rf_procedura_non_competitiva"]
+min_flag_valutati = 3
+
+[esecuzione]
+# Esiti osservati DOPO l'aggiudicazione, usati per validare l'indice (fine contratto, collaudo).
+# Ritardo: ultimazione effettiva oltre data di aggiudicazione + durata prevista, con tolleranza.
+tolleranza_ritardo_pct = 0.20     # 20% della durata prevista...
+tolleranza_ritardo_giorni = 30    # ...e comunque almeno 30 giorni
+# Motivi di interruzione anticipata che NON indicano un problema di esecuzione.
+interruzioni_escluse = ["ANNULLATA IN AUTOTUTELA PER ERRORE AMMINISTRATIVO"]
+
+[modello]
+contaminazione = 0.05      # quota di gare considerate anomale dall'Isolation Forest
+seed = 42
+
+[verifica]
+n_alto_rischio = 20        # gare con indice più alto da controllare a mano
+n_anomalie = 10            # gare più anomale secondo il modello
+n_controllo = 10           # gare a basso rischio estratte a caso (confronto alla cieca)
+
+[download]
+# Portale CKAN di ANAC. ATTENZIONE: gli id dei dataset vanno verificati sul portale
+# (https://dati.anticorruzione.it/opendata) al primo utilizzo. "{anno}" viene sostituito.
+ckan_api = "https://dati.anticorruzione.it/opendata/api/3/action"
+user_agent = "appalti-portfolio/0.1 (progetto di studio)"
+
+[download.dataset]
+cig = ["cig-{anno}"]
+aggiudicazioni = ["aggiudicazioni"]
+aggiudicatari = ["aggiudicatari"]
+varianti = ["varianti"]
+partecipanti = ["partecipanti"]
+fine_contratto = ["fine-contratto"]
+collaudo = ["collaudo"]
+stazioni_appaltanti = ["stazioni-appaltanti"]
+
+# --------------------------------------------------------------------------------
+# Mappa colonne: nome interno -> possibili nomi nei file ANAC (confronto case-insensitive).
+# Se al primo caricamento lo script segnala una colonna mancante, aggiungi qui il nome
+# reale che trovi nell'intestazione del CSV.
+# --------------------------------------------------------------------------------
+[colonne.cig]
+cig = ["cig"]
+cig_accordo_quadro = ["cig_accordo_quadro"]
+numero_gara = ["numero_gara"]
+oggetto_gara = ["oggetto_gara"]
+oggetto = ["oggetto_lotto", "oggetto_gara"]
+importo_base = ["importo_lotto", "importo_complessivo_gara"]
+settore = ["oggetto_principale_contratto"]
+tipo_settore = ["settore"]
+urgenza = ["flag_urgenza"]
+tipo_procedura = ["tipo_scelta_contraente"]
+sezione_regionale = ["sezione_regionale"]
+provincia = ["provincia"]
+data_pubblicazione = ["data_pubblicazione"]
+data_scadenza_offerta = ["data_scadenza_offerta"]
+cf_stazione = ["cf_amministrazione_appaltante"]
+nome_stazione = ["denominazione_amministrazione_appaltante"]
+cpv = ["cod_cpv"]
+flag_pnrr = ["flag_pnrr_pnc", "flag_pnrr"]
+anno = ["anno_pubblicazione"]
+durata_prevista = ["durata_prevista"]
+
+[colonne.aggiudicazioni]
+cig = ["cig"]
+id_aggiudicazione = ["id_aggiudicazione"]
+data_aggiudicazione = ["data_aggiudicazione_definitiva"]
+importo_aggiudicazione = ["importo_aggiudicazione"]
+ribasso_pct = ["ribasso_aggiudicazione"]
+n_offerenti = ["num_imprese_offerenti"]
+n_offerte_ammesse = ["numero_offerte_ammesse"]
+esito = ["esito"]
+criterio = ["criterio_aggiudicazione"]
+
+[colonne.aggiudicatari]
+cig = ["cig"]
+id_aggiudicazione = ["id_aggiudicazione"]
+cf_impresa = ["codice_fiscale"]
+nome_impresa = ["denominazione"]
+ruolo = ["ruolo"]
+
+[colonne.varianti]
+cig = ["cig"]
+id_aggiudicazione = ["id_aggiudicazione"]
+cod_motivo_variante = ["cod_motivo_variante"]
+motivo_variante = ["motivo_variante"]
+data_variante = ["data_approvazione_variante"]
+
+[colonne.partecipanti]
+cig = ["cig"]
+ruolo = ["ruolo"]
+cf_partecipante = ["codice_fiscale"]
+tipo_soggetto = ["tipo_soggetto"]
+
+[colonne.fine_contratto]
+cig = ["cig"]
+id_aggiudicazione = ["id_aggiudicazione"]
+motivo_risoluzione = ["motivo_risoluzione"]
+motivo_interruzione = ["motivo_interruzione_anticipata"]
+data_conclusione_anticipata = ["data_conclusione_anticipata"]
+data_ultimazione = ["data_effettiva_ultimazione"]
+
+[colonne.collaudo]
+cig = ["cig"]
+id_aggiudicazione = ["id_aggiudicazione"]
+esito_collaudo = ["esito_collaudo"]
+data_collaudo = ["data_cert_collaudo", "data_regolare_esec"]
+riserve = ["riserve_avanzate"]
+
+[colonne.stazioni_appaltanti]
+cf_stazione = ["codice_fiscale"]
+natura_giuridica = ["natura_giuridica_descrizione"]
+provincia_stazione = ["provincia_nome"]
+citta_stazione = ["citta_nome"]

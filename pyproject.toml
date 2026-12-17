@@ -1,0 +1,14 @@
+[project]
+name = "appalti"
+version = "0.1.0"
+description = "Risk indicators in PNRR public procurement (ANAC open data)"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Angelamaria Colucci" }]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
